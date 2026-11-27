@@ -1,0 +1,30 @@
+name: Build APK
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['www/**', 'capacitor.config.json', 'package.json']
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: npm install
+      - run: npx cap add android
+      - run: npx cap sync android
+      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - name: Simpan APK ke folder install
+        run: |
+          mkdir -p install
+          cp android/app/build/outputs/apk/debug/app-debug.apk install/CultureAdmin.apk
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add install/CultureAdmin.apk
+          git commit -m "build: CultureAdmin.apk" || echo "tidak ada perubahan"
+          git push
